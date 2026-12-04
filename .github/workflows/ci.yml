@@ -286,7 +286,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        checks: [bans licenses sources]
+        checks: [advisories, bans licenses sources]
+    # A new advisory against an existing dependency shouldn't block unrelated
+    # PRs; it still fails on main and in the weekly run.
+    continue-on-error: ${{ matrix.checks == 'advisories' && github.event_name == 'pull_request' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -294,21 +297,6 @@ jobs:
       - uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
         with:
           command: check ${{ matrix.checks }}
-
-  # New RustSec advisories and yanked crates appear without any change here, so
-  # this job is not in ci-success: it must not block unrelated pull requests.
-  # It still runs everywhere and shows red on main and in the weekly run.
-  # (continue-on-error is not enough: needs.*.result still reports failure.)
-  advisories:
-    name: cargo-deny (advisories)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
-        with:
-          command: check advisories
 
   typos:
     name: typos
@@ -330,12 +318,6 @@ jobs:
         with:
           # Report in the log instead of uploading SARIF (needs no extra permissions).
           advanced-security: false
-          # Pinned: a new zizmor release adds audits, which would fail every
-          # pull request at once. Bump it on purpose, like LINT_TOOLCHAIN.
-          version: 1.33.1
-          # Online audits compare pins with upstream branches and tags, which
-          # move without any change here. Run them only off pull requests.
-          online-audits: ${{ github.event_name != 'pull_request' }}
 
   # One required check for branch protection, independent of the job list above.
   ci-success:

@@ -31,6 +31,13 @@ To match CI, run `cargo +<that version> fmt` and `clippy`. To move to a newer
 release, change `LINT_TOOLCHAIN` in a pull request of its own, together with
 whatever the new rustfmt reformats and the new clippy warns on.
 
+The same rule covers the other checks that could change without a commit
+here. zizmor is pinned by its `version` input and runs its online audits
+(which compare action pins with upstream branches and tags) only outside pull
+requests. `cargo-deny (advisories)` runs on every pull request but is not part
+of `CI success`: a new RustSec advisory or a yanked crate shows red on `main`
+and in the weekly run, and is fixed there, in a pull request of its own.
+
 ### Test servers
 
 Most tests need no server: they run against a fake Centrifugo
